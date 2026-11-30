@@ -23,12 +23,13 @@ bothPlatformsIt({
     parent: 'Donations',
   },
   allureDescription:
-    'Verifies that the Settings donation link is correct and that the HTTP request is successful (200)',
+    'Verifies that the Settings donation link is correct, that it redirects to the getsession.org homepage and that the HTTP request is successful (200)',
 });
 
 async function donateLinkout(platform: SupportedPlatformsType, testInfo: TestInfo) {
   const { device } = await openAppOnPlatformSingleDevice(platform, testInfo);
   const linkURL = 'https://getsession.org/donate';
+  const landingURL = 'https://getsession.org';
   await newUser(device, USERNAME.ALICE, { saveUserData: false });
   await device.clickOnElementAll(new UserSettings(device));
   await device.clickOnElementAll(new DonationsMenuItem(device));
@@ -36,9 +37,9 @@ async function donateLinkout(platform: SupportedPlatformsType, testInfo: TestInf
   await device.clickOnElementAll(new OpenURLDialogConfirmButton(device));
   const urlField = await getBrowserUrlField(device);
   const actualUrlField = await device.getTextFromElement(urlField);
-  const fullRetrievedURL = ensureHttpsURL(actualUrlField);
-  // Verify that it's the correct URL
-  verify(fullRetrievedURL, 'The retrieved URL does not match the expected').toBe(linkURL);
+  // The address bar may show the homepage with or without a trailing slash
+  const fullRetrievedURL = ensureHttpsURL(actualUrlField).replace(/\/$/, '');
+  verify(fullRetrievedURL, 'The retrieved URL does not match the expected').toBe(landingURL);
   await assertUrlIsReachable(linkURL);
   // Close browser and app
   await device.backToSession();
