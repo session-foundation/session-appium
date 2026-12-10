@@ -784,7 +784,6 @@ export type ScreenshotFileNames =
   | 'app_disguise'
   | 'conversation_alice'
   | 'conversation_bob'
-  | 'cta_donate'
   | 'cta_pro_activated'
   | 'landingpage_new_account'
   | 'landingpage_restore_account'

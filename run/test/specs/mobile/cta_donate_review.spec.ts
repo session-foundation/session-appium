@@ -4,7 +4,8 @@ import { TestSteps } from '../../../types/allure';
 import { bothPlatformsIt } from '../../../types/sessionIt';
 import { USERNAME } from '../../../types/testing';
 import { CloseSettings } from '../../locators';
-import { ReviewPromptItsGreatButton } from '../../locators/home';
+import { CTAHeading } from '../../locators/global';
+import { PlusButton, ReviewPromptItsGreatButton } from '../../locators/home';
 import { PathMenuItem, UserSettings } from '../../locators/settings';
 import { newUser } from '../../utils/create_account';
 import {
@@ -15,10 +16,9 @@ import {
 import { FRESH_INSTALL_CONTEXT } from '../../utils/pro_context';
 import { returnHomeFromPath } from '../../utils/review_prompt';
 import { forceStopAndRestart } from '../../utils/utilities';
-import { verifyPageScreenshot } from '../../utils/verify_screenshots';
 
 bothPlatformsIt({
-  title: 'Donate CTA shows after positive review',
+  title: 'Donate CTA does not show after positive review',
   risk: 'high',
   testCb: donateCTAReview,
   countOfDevicesNeeded: 1,
@@ -26,7 +26,7 @@ bothPlatformsIt({
     parent: 'Donations',
   },
   allureDescription:
-    'Verifies that the Donate CTA is shown after dismissing the positive review prompt; verifies modal strings and screenshot; and that the Donate button shows the correct Open URL modal.',
+    'Verifies that the Donate CTA is not shown automatically after dismissing the positive review prompt and restarting the app. The automatic donation CTA is switched off; it is only reachable on request.',
 });
 
 async function donateCTAReview(platform: SupportedPlatformsType, testInfo: TestInfo) {
@@ -44,19 +44,16 @@ async function donateCTAReview(platform: SupportedPlatformsType, testInfo: TestI
     await device.clickOnElementAll(new PathMenuItem(device));
     await returnHomeFromPath(device);
   });
+  // The review prompt appearing is what makes the absence below meaningful: it shows the trigger that
+  // used to raise the Donate CTA did happen.
   await test.step('Dismiss review prompt and restart the app', async () => {
     await device.clickOnElementAll(new ReviewPromptItsGreatButton(device));
     await device.clickOnElementAll(new CloseSettings(device));
-    // Not waiting for the home screen: the CTA asserted next replaces it in the view
-    // hierarchy, so that wait could only succeed if the CTA were slow. `checkCTA` polls.
-    await forceStopAndRestart(device, false);
+    await forceStopAndRestart(device);
   });
-  await test.step(TestSteps.VERIFY.SPECIFIC_MODAL('Donate CTA'), async () => {
-    await device.checkCTA('donate');
-  });
-  // There *is* supposed to be a blur on Android but there is a bug on API 34 emulators preventing it from showing
-  await test.step(TestSteps.VERIFY.SCREENSHOT('Donate CTA'), async () => {
-    await verifyPageScreenshot(device, platform, 'cta_donate', testInfo);
+  await test.step('Verify Donate CTA does not show', async () => {
+    await device.waitForTextElementToBePresent(new PlusButton(device));
+    await device.verifyElementNotPresent({ ...new CTAHeading(device).build(), maxWait: 5_000 });
   });
   await test.step(TestSteps.SETUP.CLOSE_APP, async () => {
     await closeApp(device);
