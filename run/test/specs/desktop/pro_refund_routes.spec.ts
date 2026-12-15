@@ -16,9 +16,9 @@ import { REFUND_URL_FRAGMENT } from '../../../shared/constants';
  * Which refund route Desktop offers, for each plan it can be looking at.
  *
  * Desktop can never be the platform a plan was bought on, so every refund starts here and the only
- * question is where it sends the user: to the store's own policies, to the store account that bought
- * the plan, or to Session Support. The app picks from the payment provider and whether the store's
- * refund window is still open — both of which a mocked fixture has to state, since it has no payment.
+ * question is where it sends the user: to the store account that bought the plan, or to Session
+ * Support. The app picks from the payment provider and whether the store's refund window is still
+ * open — both of which a mocked fixture has to state, since it has no payment.
  *
  * Nothing here reaches the network: the provider, the window and the proof are all mocked, and
  * `proLoadingState: 'success'` suppresses the startup fetch that would otherwise overwrite them.
@@ -29,7 +29,10 @@ import { REFUND_URL_FRAGMENT } from '../../../shared/constants';
 
 const PRESENT_MAX_WAIT = 10_000;
 
-/** The three routes, so each spec can assert the two it did not expect are absent. */
+/**
+ * The routes, so each spec can assert the ones it did not expect are absent. The store-policies layout is no
+ * longer shown for any plan; it stays here so a build that still shows it fails.
+ */
 const REFUND_ROUTES = [
   ProNonOriginating.refundPlatformAccount,
   ProNonOriginating.refundSessionSupport,
@@ -110,8 +113,9 @@ async function expectRefundOpensUrl(alice: DesktopWrapper, urlFragment: string):
 }
 
 /**
- * A Google Play plan whose refund window is still open: the store handles the refund under its own
- * policies, and the button leaves for the store's website.
+ * A Google Play plan whose refund window is still open. Google decides the refund, and its form lists only
+ * the purchases of the signed-in account, so the page names the Google account and the two places to use
+ * it, as it does for Apple. The button leaves for the store's website.
  */
 test_Alice_1W_no_network(
   'Pro refund route (Google Play, window open)',
@@ -119,12 +123,27 @@ test_Alice_1W_no_network(
     await openRefundPage(alice);
     await expectRefundRoute(
       alice,
-      ProNonOriginating.refundStorePolicies,
-      tStripped('proImportantDescription'),
+      ProNonOriginating.refundPlatformAccount,
+      tStripped('proPlanPlatformRefund', {
+        platform_store: tStripped('pro_provider_google_play_store'),
+        platform_account: tStripped('pro_provider_google_play_account'),
+      }),
       tStripped('openPlatformWebsite', {
         platform: tStripped('pro_provider_google_play_store'),
       })
     );
+    // The website option names the store rather than the platform, unlike Apple's ("Apple website"): it
+    // reads "Google Play Store website".
+    await alice.waitForElement({
+      locator: ProNonOriginating.refundPlatformAccount,
+      options: {
+        maxWaitMs: PRESENT_MAX_WAIT,
+        text: tStripped('requestRefundPlatformWebsite', {
+          platform: tStripped('pro_provider_google_play_store'),
+          platform_account: tStripped('pro_provider_google_play_account'),
+        }),
+      },
+    });
     await expectRefundOpensUrl(alice, REFUND_URL_FRAGMENT.googlePlayQuickRefund);
   },
   {
